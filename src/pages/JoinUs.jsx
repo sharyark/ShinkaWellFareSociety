@@ -2,7 +2,8 @@ import { Link } from 'react-router-dom';
 import { FaHandsHelping, FaPhoneAlt, FaFacebookF, FaYoutube, FaHeart, FaUsers } from 'react-icons/fa';
 import { PageHero } from '../components/ui';
 import usePageMeta from '../hooks/usePageMeta';
-import { SITE, galleryImages } from '../data/site';
+import { galleryImages } from '../data/site';
+import useContent from '../hooks/useContent';
 
 const ways = [
   { icon: FaHandsHelping, title: 'Volunteer', text: 'Give your time to cleanliness drives, food distribution and community events.' },
@@ -11,6 +12,7 @@ const ways = [
 ];
 
 export default function JoinUs() {
+  const { SITE } = useContent();
   usePageMeta('Join Us', 'Volunteer, donate or become a member of Shinka Welfare Society.');
 
   return (
@@ -39,7 +41,7 @@ export default function JoinUs() {
           <p className="mb-4 mt-8 text-slate-600">Stay updated with our latest activities:</p>
           <div className="flex flex-wrap justify-center gap-3">
             <a href={SITE.facebook} target="_blank" rel="noopener noreferrer" className="btn bg-[#1877F2] text-white hover:brightness-95"><FaFacebookF aria-hidden /> Facebook</a>
-            <a href={SITE.youtube} target="_blank" rel="noopener noreferrer" className="btn bg-[#FF0000] text-white hover:brightness-95"><FaYoutube aria-hidden /> YouTube</a>
+            {SITE.youtube && <a href={SITE.youtube} target="_blank" rel="noopener noreferrer" className="btn bg-[#FF0000] text-white hover:brightness-95"><FaYoutube aria-hidden /> YouTube</a>}
           </div>
           <Link to="/" className="mt-8 inline-block text-sm font-semibold text-brand-700 hover:underline">← Back to home</Link>
         </div>

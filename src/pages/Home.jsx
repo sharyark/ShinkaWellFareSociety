@@ -5,7 +5,8 @@ import ServiceCard from '../components/ServiceCard';
 import CountUp from '../components/CountUp';
 import { SectionHeading, DonateBanner } from '../components/ui';
 import usePageMeta from '../hooks/usePageMeta';
-import { SERVICES, IMPACT, SITE, homeGallery, galleryImages } from '../data/site';
+import { galleryImages } from '../data/site';
+import useContent from '../hooks/useContent';
 
 const values = [
   '100% of donations go to programs',
@@ -15,6 +16,7 @@ const values = [
 ];
 
 export default function Home() {
+  const { SERVICES, IMPACT, SITE, homeGallery } = useContent();
   usePageMeta('', 'Shinka Welfare Society: free ambulances, filtered water, education, food, burial and marriage support for village Shinka. 100% donation policy.');
 
   return (
@@ -30,7 +32,7 @@ export default function Home() {
           </div>
           <div className="flex flex-wrap justify-center gap-3">
             <a href={`tel:${SITE.phones[0].tel}`} className="btn-green"><FaPhoneAlt aria-hidden /> {SITE.phones[0].display}</a>
-            <a href={`https://wa.me/${SITE.phones[1].whatsapp}`} target="_blank" rel="noopener noreferrer" className="btn bg-[#25D366] text-white shadow-soft hover:-translate-y-0.5 hover:brightness-95"><FaWhatsapp aria-hidden /> WhatsApp {SITE.phones[1].display}</a>
+            {SITE.whatsapp && <a href={`https://wa.me/${SITE.whatsapp}`} target="_blank" rel="noopener noreferrer" className="btn bg-[#25D366] text-white shadow-soft hover:-translate-y-0.5 hover:brightness-95"><FaWhatsapp aria-hidden /> WhatsApp</a>}
           </div>
         </div>
       </section>
@@ -95,7 +97,7 @@ export default function Home() {
           <SectionHeading eyebrow="Gallery" title="Moments from our work" text="Real volunteers, real streets, real change in Shinka." />
           <div className="grid auto-rows-[200px] grid-cols-2 gap-3 md:auto-rows-[240px] md:grid-cols-4">
             {homeGallery.map((g) => (
-              <figure key={g.alt} className={`group relative overflow-hidden rounded-2xl ${g.span || ''}`}>
+              <figure key={g.alt + g.image} className={`group relative overflow-hidden rounded-2xl ${g.span || ''}`}>
                 <img src={g.image} alt={g.alt} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
                 <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-3 text-xs text-white opacity-0 transition group-hover:opacity-100">{g.alt}</figcaption>
               </figure>

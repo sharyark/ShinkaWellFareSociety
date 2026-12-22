@@ -1,21 +1,23 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FaHeart, FaArrowRight } from 'react-icons/fa';
-import { heroSlides } from '../data/site';
+import useContent from '../hooks/useContent';
 
 export default function HeroSlider() {
-  const [i, setI] = useState(0);
+  const { heroSlides } = useContent();
+  const [index, setI] = useState(0);
+  const i = index % heroSlides.length;
 
   useEffect(() => {
     const t = setInterval(() => setI((p) => (p + 1) % heroSlides.length), 5000);
     return () => clearInterval(t);
-  }, []);
+  }, [heroSlides.length]);
 
   return (
     <section className="relative isolate overflow-hidden bg-brand-950 text-white">
       {heroSlides.map((s, idx) => (
         <img
-          key={s.caption}
+          key={s.caption + idx}
           src={s.image}
           alt=""
           className={`absolute inset-0 -z-20 h-full w-full object-cover transition-opacity duration-1000 ${idx === i ? 'opacity-100' : 'opacity-0'}`}
@@ -43,7 +45,7 @@ export default function HeroSlider() {
           <div className="flex gap-2">
             {heroSlides.map((s, idx) => (
               <button
-                key={s.caption}
+                key={s.caption + idx}
                 onClick={() => setI(idx)}
                 aria-label={`Show slide ${idx + 1}`}
                 aria-current={idx === i}

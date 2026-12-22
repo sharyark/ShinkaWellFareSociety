@@ -1,9 +1,11 @@
 import { FaPhoneAlt, FaEnvelope, FaFacebookF, FaYoutube, FaWhatsapp, FaMapMarkerAlt } from 'react-icons/fa';
 import { PageHero } from '../components/ui';
 import usePageMeta from '../hooks/usePageMeta';
-import { SITE, galleryImages } from '../data/site';
+import { galleryImages } from '../data/site';
+import useContent from '../hooks/useContent';
 
 export default function Contact() {
+  const { SITE } = useContent();
   usePageMeta('Contact Us', 'Call, WhatsApp or email Shinka Welfare Society for emergencies, donations or volunteering.');
 
   const tile = 'card flex flex-col items-center p-8 text-center';
@@ -45,9 +47,9 @@ export default function Contact() {
         <div className="mt-12 text-center">
           <h2 className="mb-6 text-2xl">Follow & message us</h2>
           <div className="flex flex-wrap justify-center gap-3">
-            <a href={`https://wa.me/${SITE.phones[1].whatsapp}`} target="_blank" rel="noopener noreferrer" className="btn bg-[#25D366] text-white shadow-soft hover:brightness-95"><FaWhatsapp aria-hidden /> WhatsApp</a>
+            {SITE.whatsapp && <a href={`https://wa.me/${SITE.whatsapp}`} target="_blank" rel="noopener noreferrer" className="btn bg-[#25D366] text-white shadow-soft hover:brightness-95"><FaWhatsapp aria-hidden /> WhatsApp</a>}
             <a href={SITE.facebook} target="_blank" rel="noopener noreferrer" className="btn bg-[#1877F2] text-white shadow-soft hover:brightness-95"><FaFacebookF aria-hidden /> Facebook</a>
-            <a href={SITE.youtube} target="_blank" rel="noopener noreferrer" className="btn bg-[#FF0000] text-white shadow-soft hover:brightness-95"><FaYoutube aria-hidden /> YouTube</a>
+            {SITE.youtube && <a href={SITE.youtube} target="_blank" rel="noopener noreferrer" className="btn bg-[#FF0000] text-white shadow-soft hover:brightness-95"><FaYoutube aria-hidden /> YouTube</a>}
           </div>
         </div>
       </section>

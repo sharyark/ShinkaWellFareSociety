@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { FaBars, FaTimes, FaChevronDown, FaHeart, FaPhoneAlt } from 'react-icons/fa';
 import Logo from './Logo';
-import { NAV, SITE } from '../data/site';
+import { NAV } from '../data/site';
+import useContent from '../hooks/useContent';
 
 const linkCls = ({ isActive }) =>
   `rounded-full px-4 py-2 text-sm font-medium transition ${isActive ? 'bg-brand-100 text-brand-800' : 'text-slate-700 hover:bg-slate-100'}`;
 
 export default function Header() {
+  const { SITE } = useContent();
   const [open, setOpen] = useState(false);
   const [sub, setSub] = useState(null);
   const [scrolled, setScrolled] = useState(false);
@@ -25,7 +27,7 @@ export default function Header() {
     <header className="sticky top-0 z-50">
       <div className="hidden bg-brand-900 text-xs text-brand-100 md:block">
         <div className="container-x flex items-center justify-between py-1.5">
-          <span>{SITE.tagline}</span>
+          <span>{SITE.tagline} <Link className="ml-6 font-semibold text-white underline" to="/staff">Staff login</Link></span>
           <a href={`tel:${SITE.phones[0].tel}`} className="inline-flex items-center gap-2 hover:text-white">
             <FaPhoneAlt aria-hidden /> Emergency: {SITE.phones[0].display}
           </a>
@@ -89,6 +91,7 @@ export default function Header() {
                   <Link key={item.to} to={item.to} className="block rounded-lg px-3 py-2.5 font-medium text-slate-800">{item.name}</Link>
                 )
               )}
+              <Link to="/staff" className="block px-3 py-2.5 font-medium text-brand-800">Staff login</Link>
               <Link to="/donate" className="btn-primary mt-3 w-full"><FaHeart aria-hidden /> Donate now</Link>
             </div>
           </div>

@@ -1,0 +1,156 @@
+.staff {
+  @apply min-h-screen text-slate-600;
+  background: #f4f7f6;
+  overflow-wrap: anywhere;
+}
+.staff h1 {
+  @apply text-3xl tracking-tight text-brand-950;
+}
+.staff svg {
+  flex-shrink: 0;
+}
+.s-title {
+  @apply my-6 sm:my-8;
+}
+.s-kicker {
+  @apply text-xs font-semibold uppercase tracking-widest text-brand-700;
+}
+.s-title h1 {
+  @apply mt-1;
+}
+.s-card {
+  @apply min-w-0 rounded-2xl border border-slate-200 bg-white shadow-sm;
+}
+.s-row {
+  @apply flex items-center justify-between gap-3;
+}
+.s-bar,
+.s-icon,
+.s-light,
+.s-primary {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+}
+.s-bar svg,
+.s-icon svg,
+.s-primary svg,
+.s-light svg {
+  @apply text-base;
+}
+.s-bar,
+.s-icon {
+  @apply px-3 text-brand-900 hover:bg-brand-50;
+}
+.s-primary {
+  @apply bg-brand-800 text-white hover:bg-brand-900;
+}
+.s-light {
+  @apply border border-slate-300 bg-white text-brand-900 hover:bg-brand-50;
+}
+.s-tile {
+  @apply grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-xl text-brand-700 sm:h-12 sm:w-12;
+}
+.s-login {
+  @apply mx-auto mt-7 grid max-w-4xl overflow-hidden rounded-3xl border bg-white shadow-soft md:mt-16 md:grid-cols-[45%_55%];
+}
+.s-photo {
+  @apply hidden items-end bg-cover bg-center p-10 text-white md:flex;
+}
+.s-form {
+  @apply grid gap-4;
+  grid-template-columns: minmax(0, 1fr);
+}
+.s-form label {
+  @apply grid gap-1.5 text-sm font-medium text-slate-800;
+}
+.staff input,
+.staff select,
+.staff textarea {
+  @apply w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base font-normal text-slate-900;
+}
+.s-dialog {
+  @apply m-auto max-h-[90dvh] rounded-2xl border p-6 text-slate-600 shadow-2xl;
+  width: min(450px, 94vw);
+}
+.s-dialog::backdrop {
+  background: #04282088;
+}
+.s-switch {
+  @apply inline-flex rounded-xl bg-slate-200/70 p-1;
+}
+.s-switch button {
+  @apply inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2.5 text-xs font-semibold sm:px-4 sm:text-sm;
+}
+.s-switch button[aria-pressed='true'] {
+  @apply bg-white text-brand-800 shadow-sm;
+}
+.s-duty {
+  @apply border-brand-900 bg-brand-900 p-5 text-white sm:p-6;
+}
+.s-pill {
+  @apply inline-flex rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700;
+}
+.s-pill.green,
+.s-avatar.green {
+  @apply bg-brand-100 text-brand-800;
+}
+.s-pill.amber {
+  @apply bg-amber-100 text-amber-900;
+}
+.s-empty {
+  @apply flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-300 p-7 text-center text-sm;
+}
+.s-avatar {
+  @apply grid h-10 w-10 shrink-0 place-items-center rounded-full bg-slate-100 font-bold;
+}
+.s-person {
+  @apply flex w-full items-center gap-3 rounded-xl border border-slate-200 p-3 text-left text-sm;
+}
+.s-person.chosen,
+.s-person:enabled:hover {
+  @apply border-brand-500 bg-brand-50;
+}
+.s-marker {
+  @apply grid h-9 w-9 place-items-center rounded-full border-[3px] border-white bg-brand-700 text-base font-bold text-white;
+  box-shadow:
+    0 0 0 5px #10b98155,
+    0 4px 10px #04282055;
+}
+.s-marker.selected {
+  @apply bg-amber-400 text-brand-950;
+}
+.staff .leaflet-tooltip {
+  max-width: 200px;
+  white-space: normal;
+  width: max-content;
+}
+
+.staff textarea {
+  @apply resize-y leading-relaxed;
+}
+.s-list {
+  @apply grid min-w-0 gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-2.5 sm:p-4;
+}
+.s-list > legend {
+  @apply px-1 text-sm font-semibold text-slate-900;
+}
+.s-item {
+  @apply min-w-0 rounded-xl border border-slate-200 bg-white;
+}
+.s-item > summary {
+  @apply flex min-h-12 cursor-pointer list-none items-center gap-1 py-1 pl-3 pr-1 sm:gap-2 sm:pl-4 sm:pr-2;
+}
+.s-item > summary::-webkit-details-marker {
+  display: none;
+}
+.s-item[open] > summary {
+  @apply bg-brand-50/60;
+}
+.s-section {
+  @apply flex min-h-11 items-center justify-between gap-2 rounded-lg px-3 text-left text-sm font-medium text-slate-700 hover:bg-brand-50;
+}
+.s-section[aria-current='true'] {
+  @apply bg-brand-800 text-white hover:bg-brand-800;
+}
+.s-save {
+  @apply sticky bottom-0 z-10 -mx-5 -mb-5 mt-6 grid gap-2 rounded-b-2xl border-t bg-white/95 px-5 py-4 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6;
+}
