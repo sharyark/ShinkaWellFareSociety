@@ -5,17 +5,50 @@ Website for the Shinka Welfare Society, a volunteer-run charity serving village 
 ## Run locally
 
 ```sh
-npm install
+nvm use          # Node 24
+npm ci
 npm run dev      # http://localhost:5173
 npm run build    # production build in dist/
 npm run lint
+npm test
 ```
+
+## Staff workspace
+
+Open **Staff login** or visit `/staff`. The public pages remain available without signing in. There is no public registration. A single administrator creates accounts and assigns work to individuals.
+
+### Try it locally
+
+1. Start the development server and open `http://localhost:5173/staff`. On the first visit the server prints a random temporary password for `admin` in the terminal. Change it on sign-in.
+2. Choose **Add staff**, enter the name, username and service, and give the employee the temporary password privately. Use **Assign task** to specify the job and work area.
+3. Use a separate browser profile or private window for the employee. Change the temporary password, start duty and start a task. Location sharing is optional. Mark the task complete and end duty when finished.
+4. In **Field map**, select a name or pin to see the team, GPS accuracy and last update. Use **Fit team** after panning. Under **Staff → Manage**, an admin can change a team or name, reset a password, disable an account or re-enable it.
+
+Development and preview use a local PGlite database in `~/.local/share/shinka-portal`. Set `SWS_DATA_DIR` to a private directory outside the project to change this. Use one local server or CLI at a time. Stop the server before running `npm run staff:init -- --reset-admin` if the local admin password is lost. Local development is for loopback access and synthetic data only.
+
+### Deploy on Vercel
+
+1. Create a private PostgreSQL database with a TLS connection and a dedicated owner for the staff tables. Configure `DATABASE_URL` and a random `CRON_SECRET` in the production environment. Do not use a `VITE_` prefix. Keep production secrets and data out of preview environments. Use a pooled connection string with certificate verification.
+2. In a trusted local terminal, load the production `DATABASE_URL` into the environment and run `npm run staff:init -- --remote`. This creates the schema and prints a temporary admin password once. Re-running initialization preserves accounts. Do not run it in public build logs. For admin recovery use `npm run staff:init -- --remote --reset-admin` and immediately replace the temporary password.
+3. Deploy the repository with Node 24 and the Vite preset. The server endpoint in `api/staff.js` and the scheduled cleanup in `vercel.json` must deploy alongside the frontend. Uploading only `dist` leaves the API unavailable. Local accounts are separate from production.
+4. On the HTTPS domain, change the admin password and test two separate accounts, GPS permissions, screen lock, logout, map updates and cleanup. Verify the [daily cleanup job](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs) returns HTTP 204. Review database backup retention and limit access to the database and admin account before adding staff.
+5. Open `/staff` on each phone. Choose **Install app** in Chrome on Android or **Share → Add to Home Screen** in Safari on iPhone. Internet access is required for all staff operations. The service worker provides an offline message and does not cache private responses.
+
+### Location and duty
+
+- An employee must start duty and explicitly choose **Share my location**. The browser also needs location permission. [Browser geolocation](https://www.w3.org/TR/geolocation/) requires a secure context and visible page. When the app is hidden, the employee must restart sharing after returning.
+- A fresh reading is requested about every 15 seconds. The dashboard polls about every 8 seconds. Accuracy varies by device. The map shows the server receipt time, and GPS alone cannot verify that work took place. The admin browser requests street map tiles covering the viewed area from [OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/). It draws employee names and coordinates locally.
+- Only the latest point is stored per employee. Stopping sharing, ending duty, signing out, a new sign-in or a password reset removes the pin on the server. A disconnected device may fail to send its stop request. A pin expires after 90 seconds without updates. Expired rows are deleted on subsequent authenticated activity or the daily production cleanup. Database backups may retain prior data.
+- Duty can continue without GPS. Duty ends after 12 hours at most. Sessions last up to 16 hours with one signed-in device per account. Sign-out stops GPS but leaves duty open. Use **End duty** at the end of a shift.
+- Duty records and tasks persist. Closed tasks appear for 30 days. Keep personal and patient details out of tasks. Explain location visibility and retention to staff and agree on a retention policy before rollout.
 
 ## Where things live
 
 | Path | What it is |
 | --- | --- |
-| `src/data/site.js` | **All site content**: contact details, services (English/Urdu text, stats, images), team, monthly ledger links, donation accounts |
+| `src/data/site.js` | Public contact details, services, team, monthly ledger links and donation accounts |
+| `src/staff/` | Private sign-in, employee workspace and admin map |
+| `api/`, `server/` | Server endpoint, database schema, access checks, duty, tasks and location |
 | `src/pages/` | One component per page. `ServicePage.jsx` renders every service from the data file |
 | `src/components/` | Header, footer, hero slider, shared UI |
 | `src/assets/` | Photos and team portraits |

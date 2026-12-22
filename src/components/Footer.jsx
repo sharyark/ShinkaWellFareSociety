@@ -10,6 +10,7 @@ const quick = [
   { name: 'Our Team', to: '/team' },
   { name: 'Financial Transparency', to: '/financial' },
   { name: 'Join Us', to: '/joinus' },
+  { name: 'Staff login', to: '/staff' },
 ];
 
 const colTitle = 'mb-4 text-sm font-semibold uppercase tracking-widest text-gold-400';

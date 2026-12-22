@@ -1,4 +1,5 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { lazy, Suspense } from 'react';
+import { Routes, Route, Navigate, useMatch } from 'react-router-dom';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import ScrollToTop from './components/ScrollToTop';
@@ -16,7 +17,12 @@ import JoinUs from './pages/JoinUs';
 import NotFound from './pages/NotFound';
 import { SERVICES } from './data/site';
 
+const StaffPortal = lazy(() => import('./staff/Portal'));
+
 export default function App() {
+  if (useMatch('/staff')) {
+    return <Suspense fallback={<p className="p-8">Opening staff portal…</p>}><StaffPortal /></Suspense>;
+  }
   return (
     <div className="flex min-h-screen flex-col">
       <ScrollToTop />
