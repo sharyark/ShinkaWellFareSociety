@@ -76,7 +76,7 @@ export default function useSharing(person, refresh, online) {
         const result = await request('point', uid, { lease: run.lease, lat, lng, accuracy });
         if (!active()) return;
         setState({ active: true, received: result.received, accuracy });
-        run.timer = setTimeout(locate, 15000);
+        run.timer = setTimeout(locate, 30000);
       } catch (e) {
         if (active())
           stop(

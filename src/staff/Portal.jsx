@@ -122,6 +122,7 @@ export default function Portal() {
   const [install, setInstall] = useState(null);
   const version = useRef(null);
   const current = useRef(null);
+  const role = useRef(null);
   const u = data?.user;
 
   const reset = useCallback((message = '') => {
@@ -144,6 +145,7 @@ export default function Portal() {
         return;
       }
       current.current = snapshot.user?.id ?? null;
+      role.current = snapshot.user?.role ?? null;
       setData({ ...snapshot, started });
       setSyncError('');
     } catch (e) {
@@ -156,9 +158,11 @@ export default function Portal() {
   useEffect(() => {
     let active = true,
       timer;
+    // Staff phones refresh less often to stay within the hosting plan's monthly request allowance.
+    const delay = () => (role.current === 'admin' ? 15000 : 45000);
     const poll = async () => {
       if (!document.hidden && current.current !== null) await refresh();
-      if (active) timer = setTimeout(poll, 8000);
+      if (active) timer = setTimeout(poll, delay());
     };
     const visible = () => {
       if (!document.hidden) refresh();
@@ -168,7 +172,7 @@ export default function Portal() {
       setSyncError('Offline. Live updates are unavailable.');
     };
     refresh().then(() => {
-      if (active) timer = setTimeout(poll, 8000);
+      if (active) timer = setTimeout(poll, delay());
     });
     document.addEventListener('visibilitychange', visible);
     window.addEventListener('online', visible);
