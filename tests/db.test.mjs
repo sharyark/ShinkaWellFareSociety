@@ -26,3 +26,9 @@ test('local test databases connect without TLS', () => {
   const local = 'postgresql://postgres@localhost:5432/test';
   assert.deepEqual(poolConfig(local), { connectionString: local });
 });
+
+test('certificate checks are skipped only when explicitly requested', () => {
+  assert.deepEqual(poolConfig(supabase, undefined, 'no-verify').ssl, { rejectUnauthorized: false });
+  assert.deepEqual(poolConfig(supabase, undefined, 'yes').ssl, { rejectUnauthorized: true });
+  assert.deepEqual(poolConfig(supabase + '?sslmode=no-verify').ssl, { rejectUnauthorized: true });
+});
