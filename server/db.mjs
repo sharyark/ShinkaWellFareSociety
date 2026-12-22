@@ -6,6 +6,7 @@ export function postgres(url) {
   pool.on('error', () => console.error('Staff database connection closed.'));
   return {
     exec: (sql) => pool.query(sql),
+    query: (sql, params) => pool.query(sql, params),
     close: () => pool.end(),
     async transaction(work) {
       const client = await pool.connect();

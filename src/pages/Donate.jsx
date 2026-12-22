@@ -2,7 +2,8 @@ import { FaPhoneAlt, FaWhatsapp, FaHeart, FaShieldAlt, FaEye, FaHandHoldingHeart
 import { PageHero, SectionHeading } from '../components/ui';
 import ServiceCard from '../components/ServiceCard';
 import usePageMeta from '../hooks/usePageMeta';
-import { SITE, SERVICES, DONATION_ACCOUNTS, galleryImages } from '../data/site';
+import { galleryImages } from '../data/site';
+import useContent from '../hooks/useContent';
 
 const promises = [
   { icon: FaHandHoldingHeart, title: '100% to programs', text: 'Administrative costs are covered by the society\'s own assets, not your donation.' },
@@ -11,6 +12,7 @@ const promises = [
 ];
 
 export default function Donate() {
+  const { SITE, SERVICES, DONATION_ACCOUNTS } = useContent();
   usePageMeta('Donate', 'Donate to Shinka Welfare Society. 100% of your donation goes to ambulances, water, education, food and more.');
 
   return (
@@ -53,7 +55,7 @@ export default function Donate() {
               {SITE.phones.map((p) => (
                 <a key={p.tel} href={`tel:${p.tel}`} className="btn-green"><FaPhoneAlt aria-hidden /> {p.display}</a>
               ))}
-              <a href={`https://wa.me/${SITE.phones[1].whatsapp}?text=${encodeURIComponent('Assalam o Alaikum, I would like to donate to Shinka Welfare Society.')}`} target="_blank" rel="noopener noreferrer" className="btn bg-[#25D366] text-white shadow-soft hover:brightness-95"><FaWhatsapp aria-hidden /> WhatsApp us</a>
+              {SITE.whatsapp && <a href={`https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent('Assalam o Alaikum, I would like to donate to Shinka Welfare Society.')}`} target="_blank" rel="noopener noreferrer" className="btn bg-[#25D366] text-white shadow-soft hover:brightness-95"><FaWhatsapp aria-hidden /> WhatsApp us</a>}
             </div>
           </div>
         </div>

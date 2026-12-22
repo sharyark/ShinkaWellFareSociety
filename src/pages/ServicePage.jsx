@@ -1,12 +1,20 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { FaArrowRight } from 'react-icons/fa';
 import { PageHero, LangToggle, DonateBanner } from '../components/ui';
 import usePageMeta from '../hooks/usePageMeta';
-import { getService, SERVICES } from '../data/site';
+import useContent from '../hooks/useContent';
+import NotFound from './NotFound';
 
-export default function ServicePage({ slug }) {
-  const service = getService(slug);
+export default function ServicePage() {
+  const { slug } = useParams();
+  const { SERVICES, loaded } = useContent();
+  const service = SERVICES.find((s) => s.slug === slug);
+  if (!service) return loaded ? <NotFound /> : <p className="container-x py-32 text-center text-slate-500">Loading…</p>;
+  return <ServiceView key={slug} service={service} others={SERVICES.filter((s) => s.slug !== slug).slice(0, 3)} />;
+}
+
+function ServiceView({ service, others }) {
   const [lang, setLang] = useState('en');
   const hasUrdu = Boolean(service.ur);
   const active = hasUrdu && lang === 'ur' ? 'ur' : 'en';
@@ -15,8 +23,6 @@ export default function ServicePage({ slug }) {
   const Icon = service.icon;
 
   usePageMeta(service.en.title, service.short);
-
-  const others = SERVICES.filter((s) => s.slug !== slug).slice(0, 3);
 
   return (
     <>

@@ -1,9 +1,12 @@
 import { FaFileInvoiceDollar, FaExternalLinkAlt, FaCalendarAlt } from 'react-icons/fa';
 import { PageHero, SectionHeading, DonateBanner } from '../components/ui';
 import usePageMeta from '../hooks/usePageMeta';
-import { LEDGERS, SITE, galleryImages } from '../data/site';
+import { MONTHS } from '../data/schema';
+import { galleryImages } from '../data/site';
+import useContent from '../hooks/useContent';
 
 export default function Financial() {
+  const { LEDGERS, SITE } = useContent();
   usePageMeta('Financial Transparency', 'Monthly income and expenditure books of Shinka Welfare Society, open to every donor.');
 
   const years = [...new Set(LEDGERS.map((l) => l.year))].sort((a, b) => b - a);
@@ -23,8 +26,10 @@ export default function Financial() {
           <div key={year} className="mb-12">
             <h3 className="mb-5 flex items-center gap-3 text-xl"><FaCalendarAlt className="text-brand-600" aria-hidden /> {year}</h3>
             <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-              {LEDGERS.filter((l) => l.year === year).map((l) => (
-                <li key={l.month}>
+              {LEDGERS.filter((l) => l.year === year)
+                .sort((a, b) => MONTHS.indexOf(a.month) - MONTHS.indexOf(b.month))
+                .map((l) => (
+                <li key={l.month + l.url}>
                   <a
                     href={l.url}
                     target="_blank"

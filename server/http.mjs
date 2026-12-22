@@ -1,5 +1,9 @@
 import { portal, PortalError } from './portal.mjs';
 
+// Most requests are tiny. Website edits and photo uploads are larger and admin-only.
+const LIMITS = { siteSave: 300000, imageUpload: 1500000 };
+const MAX = Math.max(...Object.values(LIMITS));
+
 async function readBody(req) {
   let data = req.body;
   if (data === undefined) {
@@ -7,7 +11,7 @@ async function readBody(req) {
     req.setEncoding('utf8');
     for await (const part of req) {
       data += part;
-      if (data.length > 8192) throw new PortalError(413, 'Request too large.');
+      if (data.length > MAX) throw new PortalError(413, 'Request too large.');
     }
   }
   if (typeof data === 'string') {
@@ -17,8 +21,9 @@ async function readBody(req) {
       throw new PortalError(400, 'Invalid JSON.');
     }
   }
-  if (!data || typeof data.action !== 'string' || JSON.stringify(data).length > 8192)
-    throw new PortalError(400, 'Invalid request.');
+  if (!data || typeof data.action !== 'string') throw new PortalError(400, 'Invalid request.');
+  if (JSON.stringify(data).length > (Object.hasOwn(LIMITS, data.action) ? LIMITS[data.action] : 8192))
+    throw new PortalError(413, 'Request too large.');
   return data;
 }
 

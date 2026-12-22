@@ -1,5 +1,6 @@
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
+import { SECTIONS, clean, uploads, ContentError } from '../src/data/schema.js';
 
 const derive = promisify(scrypt);
 const digest = (text) => createHash('sha256').update(text).digest('hex');
@@ -83,6 +84,86 @@ export async function cleanup(tx) {
     OR NOT EXISTS(SELECT 1 FROM sw_duties WHERE employee=l.employee AND ended IS NULL)
     OR NOT EXISTS(SELECT 1 FROM sw_users WHERE id=l.employee AND expires>now() AND enabled)`);
 }
+
+// Uploads stay a day unreferenced so an open editor can still save a form that uses them.
+export async function pruneImages(tx) {
+  const used = (await tx.query('SELECT value FROM sw_site')).rows.flatMap((r) => uploads(r.value));
+  await tx.query(
+    `DELETE FROM sw_images WHERE created<now()-interval '1 day'
+    AND NOT (id::text = ANY(string_to_array($1, ',')))`,
+    [used.join(',')],
+  );
+}
+
+const MAX_IMAGES = 300;
+function imageType(bytes) {
+  const starts = (...b) => b.every((v, i) => bytes[i] === v);
+  if (starts(0xff, 0xd8, 0xff)) return 'image/jpeg';
+  if (starts(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return 'image/png';
+  if (bytes.toString('latin1', 0, 4) === 'RIFF' && bytes.toString('latin1', 8, 12) === 'WEBP') return 'image/webp';
+  return null;
+}
+
+async function website(tx, body) {
+  const { action } = body;
+  if (action === 'siteLoad') {
+    const { rows } = await tx.query('SELECT section, value, revision, updated FROM sw_site');
+    return {
+      sections: Object.fromEntries(
+        rows.map((r) => [r.section, { value: r.value, revision: r.revision, updated: r.updated }]),
+      ),
+    };
+  }
+  if (action === 'imageUpload') {
+    check(typeof body.data === 'string' && body.data.length <= 1400000, 'Use a photo under 1 MB.', 413);
+    const bytes = Buffer.from(body.data, 'base64');
+    const type = imageType(bytes);
+    check(type, 'Use a JPEG, PNG or WebP photo.');
+    const { n } = await first(tx, 'SELECT count(*)::int AS n FROM sw_images');
+    check(n < MAX_IMAGES, 'Photo storage is full. Remove photos you no longer use and try tomorrow.', 409);
+    const imageId = randomUUID();
+    await tx.query('INSERT INTO sw_images(id,type,data) VALUES($1,$2,$3)', [imageId, type, bytes]);
+    return { ref: 'upload:' + imageId };
+  }
+  const { section } = body;
+  check(typeof section === 'string' && Object.hasOwn(SECTIONS, section), 'Unknown section.');
+  const revision = body.revision ?? 0;
+  check(Number.isInteger(revision) && revision >= 0, 'Invalid revision.');
+  const current = await first(tx, 'SELECT revision FROM sw_site WHERE section=$1 FOR UPDATE', [section]);
+  const stale = 'This section changed since you opened it. Reload it and try again.';
+  check((current?.revision ?? 0) === revision, stale, 409);
+  if (action === 'siteReset') {
+    await tx.query('DELETE FROM sw_site WHERE section=$1', [section]);
+    await pruneImages(tx);
+    return { revision: 0 };
+  }
+  let value;
+  try {
+    value = clean(SECTIONS[section].schema, body.value);
+  } catch (error) {
+    if (error instanceof ContentError) throw new PortalError(400, error.message);
+    throw error;
+  }
+  const refs = [...new Set(uploads(value))];
+  if (refs.length) {
+    const { n } = await first(tx, "SELECT count(*)::int AS n FROM sw_images WHERE id::text = ANY(string_to_array($1, ','))", [
+      refs.join(','),
+    ]);
+    check(n === refs.length, 'A photo was removed. Choose it again.', 409);
+  }
+  const saved = await first(
+    tx,
+    `INSERT INTO sw_site(section,value) VALUES($1,$2::jsonb)
+    ON CONFLICT(section) DO UPDATE SET value=EXCLUDED.value,revision=sw_site.revision+1,updated=now()
+    WHERE sw_site.revision=$3 RETURNING revision,updated`,
+    [section, JSON.stringify(value), revision],
+  );
+  check(saved, stale, 409);
+  await pruneImages(tx);
+  return { ...saved, value };
+}
+
+const WEBSITE = ['siteLoad', 'siteSave', 'siteReset', 'imageUpload'];
 
 async function dashboard(tx, u) {
   const admin = u.role === 'admin';
@@ -283,6 +364,10 @@ export async function portal(db, token, body, ip) {
     if (['assign', 'create', 'reset', 'disable', 'enable', 'edit', 'cancel'].includes(action)) {
       check(u.role === 'admin', 'Admin access required.', 403);
       return { data: await manage(tx, body) };
+    }
+    if (WEBSITE.includes(action)) {
+      check(u.role === 'admin', 'Admin access required.', 403);
+      return { data: await website(tx, body) };
     }
     check(u.role === 'staff', 'Staff access required.', 403);
     return { data: await employeeWork(tx, u.id, body) };

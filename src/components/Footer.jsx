@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom';
 import { FaFacebookF, FaYoutube, FaPhoneAlt, FaEnvelope, FaMapMarkerAlt, FaWhatsapp } from 'react-icons/fa';
 import Logo from './Logo';
-import { SITE, SERVICES, DEVELOPER } from '../data/site';
+import { DEVELOPER } from '../data/site';
+import useContent from '../hooks/useContent';
 
 const quick = [
   { name: 'About Us', to: '/about' },
@@ -17,6 +18,7 @@ const colTitle = 'mb-4 text-sm font-semibold uppercase tracking-widest text-gold
 const linkCls = 'text-sm text-brand-100/80 transition hover:text-white';
 
 export default function Footer() {
+  const { SITE, SERVICES } = useContent();
   return (
     <footer className="mt-12 bg-brand-950 text-brand-100">
       <div className="container-x grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4">
@@ -30,8 +32,8 @@ export default function Footer() {
           </p>
           <div className="mt-5 flex gap-3">
             <a href={SITE.facebook} target="_blank" rel="noopener noreferrer" aria-label="Facebook" className="grid h-10 w-10 place-items-center rounded-full bg-white/10 transition hover:bg-gold-500 hover:text-brand-950"><FaFacebookF /></a>
-            <a href={SITE.youtube} target="_blank" rel="noopener noreferrer" aria-label="YouTube" className="grid h-10 w-10 place-items-center rounded-full bg-white/10 transition hover:bg-gold-500 hover:text-brand-950"><FaYoutube /></a>
-            <a href={`https://wa.me/${SITE.phones[1].whatsapp}`} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" className="grid h-10 w-10 place-items-center rounded-full bg-white/10 transition hover:bg-gold-500 hover:text-brand-950"><FaWhatsapp /></a>
+            {SITE.youtube && <a href={SITE.youtube} target="_blank" rel="noopener noreferrer" aria-label="YouTube" className="grid h-10 w-10 place-items-center rounded-full bg-white/10 transition hover:bg-gold-500 hover:text-brand-950"><FaYoutube /></a>}
+            {SITE.whatsapp && <a href={`https://wa.me/${SITE.whatsapp}`} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" className="grid h-10 w-10 place-items-center rounded-full bg-white/10 transition hover:bg-gold-500 hover:text-brand-950"><FaWhatsapp /></a>}
           </div>
         </div>
 

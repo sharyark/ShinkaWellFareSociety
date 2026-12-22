@@ -40,6 +40,19 @@ CREATE TABLE IF NOT EXISTS sw_tasks (
   updated timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS sw_work ON sw_tasks(employee, updated DESC);
+-- Website content edited by the admin. One row per section; missing rows use the built-in content.
+CREATE TABLE IF NOT EXISTS sw_site (
+  section text PRIMARY KEY,
+  value jsonb NOT NULL,
+  revision integer NOT NULL DEFAULT 1,
+  updated timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS sw_images (
+  id uuid PRIMARY KEY,
+  type text NOT NULL CHECK(type IN ('image/jpeg','image/png','image/webp')),
+  data bytea NOT NULL,
+  created timestamptz NOT NULL DEFAULT now()
+);
 
 -- The server connects as the schema owner. No client database roles have policies.
 ALTER TABLE sw_users ENABLE ROW LEVEL SECURITY;
@@ -47,3 +60,5 @@ ALTER TABLE sw_attempts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sw_duties ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sw_locations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sw_tasks ENABLE ROW LEVEL SECURITY;
+ALTER TABLE sw_site ENABLE ROW LEVEL SECURITY;
+ALTER TABLE sw_images ENABLE ROW LEVEL SECURITY;

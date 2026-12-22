@@ -29,34 +29,48 @@ Development and preview use a local PGlite database in `~/.local/share/shinka-po
 ### Deploy on Vercel
 
 1. Create a private PostgreSQL database with a TLS connection and a dedicated owner for the staff tables. Configure `DATABASE_URL` and a random `CRON_SECRET` in the production environment. Do not use a `VITE_` prefix. Keep production secrets and data out of preview environments. Use a pooled connection string with certificate verification.
-2. In a trusted local terminal, load the production `DATABASE_URL` into the environment and run `npm run staff:init -- --remote`. This creates the schema and prints a temporary admin password once. Re-running initialization preserves accounts. Do not run it in public build logs. For admin recovery use `npm run staff:init -- --remote --reset-admin` and immediately replace the temporary password.
-3. Deploy the repository with Node 24 and the Vite preset. The server endpoint in `api/staff.js` and the scheduled cleanup in `vercel.json` must deploy alongside the frontend. Uploading only `dist` leaves the API unavailable. Local accounts are separate from production.
+2. In a trusted local terminal, load the production `DATABASE_URL` into the environment and run `npm run staff:init -- --remote`. This creates the schema and prints a temporary admin password once. Re-running initialization preserves accounts and adds any new tables, so run it again after updating to a version with new tables. Do not run it in public build logs. For admin recovery use `npm run staff:init -- --remote --reset-admin` and immediately replace the temporary password.
+3. Deploy the repository with Node 24 and the Vite preset. The server endpoints in `api/` and the rewrites and scheduled cleanup in `vercel.json` must deploy alongside the frontend. Uploading only `dist` leaves the API unavailable. Local accounts are separate from production.
 4. On the HTTPS domain, change the admin password and test two separate accounts, GPS permissions, screen lock, logout, map updates and cleanup. Verify the [daily cleanup job](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs) returns HTTP 204. Review database backup retention and limit access to the database and admin account before adding staff.
 5. Open `/staff` on each phone. Choose **Install app** in Chrome on Android or **Share → Add to Home Screen** in Safari on iPhone. Internet access is required for all staff operations. The service worker provides an offline message and does not cache private responses.
 
 ### Location and duty
 
 - An employee must start duty and explicitly choose **Share my location**. The browser also needs location permission. [Browser geolocation](https://www.w3.org/TR/geolocation/) requires a secure context and visible page. When the app is hidden, the employee must restart sharing after returning.
-- A fresh reading is requested about every 15 seconds. The dashboard polls about every 8 seconds. Accuracy varies by device. The map shows the server receipt time, and GPS alone cannot verify that work took place. The admin browser requests street map tiles covering the viewed area from [OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/). It draws employee names and coordinates locally.
+- A fresh reading is requested about every 30 seconds. The admin dashboard polls about every 15 seconds and staff phones about every 45 seconds, which keeps a team of about ten within the Vercel Hobby plan's monthly function allowance. Accuracy varies by device. The map shows the server receipt time, and GPS alone cannot verify that work took place. The admin browser requests street map tiles covering the viewed area from [OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/). It draws employee names and coordinates locally.
 - Only the latest point is stored per employee. Stopping sharing, ending duty, signing out, a new sign-in or a password reset removes the pin on the server. A disconnected device may fail to send its stop request. A pin expires after 90 seconds without updates. Expired rows are deleted on subsequent authenticated activity or the daily production cleanup. Database backups may retain prior data.
 - Duty can continue without GPS. Duty ends after 12 hours at most. Sessions last up to 16 hours with one signed-in device per account. Sign-out stops GPS but leaves duty open. Use **End duty** at the end of a shift.
 - Duty records and tasks persist. Closed tasks appear for 30 days. Keep personal and patient details out of tasks. Explain location visibility and retention to staff and agree on a retention policy before rollout.
+
+## Website content
+
+The admin edits public website content under **Website** in the staff portal: contact details, monthly accounts, donation accounts, home page numbers, team, slideshow, gallery and services. No code change or redeploy is needed.
+
+- `src/data/content.js` holds the built-in content. A section the admin has never saved shows these values, and **Restore original** returns to them. The public site works with the built-in content even before a database is configured.
+- `src/data/schema.js` describes every editable field once. The editor builds its forms from it and the server validates every save with it. Links must start with `https://`, and service addresses cannot reuse a fixed page's address.
+- Saved sections are stored in the `sw_site` table. Visitors load them from `/api/content`, which Vercel's CDN caches for a minute, so an edit appears within about a minute. Browsers always revalidate.
+- Photos are resized and compressed in the admin's browser (usually to 50–300 KB), stored in `sw_images` and served from `/api/content?image=…` with permanent caching. Unused uploads are deleted after a day. Storage is capped at 300 photos.
+- `/sitemap.xml` is generated by `api/sitemap.js` and lists the fixed pages plus every current service.
+- Two admins editing the same section at once cannot overwrite each other. The second save is refused and asks to reload.
 
 ## Where things live
 
 | Path | What it is |
 | --- | --- |
-| `src/data/site.js` | Public contact details, services, team, monthly ledger links and donation accounts |
+| `src/data/content.js` | Built-in website content (contact, services, team, monthly accounts, donation accounts, home page) |
+| `src/data/schema.js` | Editable fields and their validation, shared by the editor and the server |
+| `src/data/site.js` | Bundled photos, icons, fixed details and navigation |
 | `src/staff/` | Private sign-in, employee workspace and admin map |
-| `api/`, `server/` | Server endpoint, database schema, access checks, duty, tasks and location |
-| `src/pages/` | One component per page. `ServicePage.jsx` renders every service from the data file |
+| `api/`, `server/` | Server endpoints (staff portal, website content, sitemap), database schema, access checks, duty, tasks and location |
+| `src/pages/` | One component per page. `ServicePage.jsx` renders every service from the current content |
 | `src/components/` | Header, footer, hero slider, shared UI |
 | `src/assets/` | Photos and team portraits |
-| `public/` | Favicon, `robots.txt`, `sitemap.xml` |
+| `public/` | Favicon, `robots.txt`, staff app icons and service worker |
 
 ## Common edits
 
-- **Add a service**: add an entry to `SERVICES` in `src/data/site.js`. The route, cards, footer link and page are generated. Add its path to `public/sitemap.xml`.
-- **Add a monthly financial report**: add an entry to `LEDGERS`.
-- **Show bank / JazzCash / EasyPaisa details on the Donate page**: fill in `DONATION_ACCOUNTS`.
-- **Urdu text**: give a service a `ur` block and a language switch appears automatically.
+Day-to-day content changes belong in the staff portal's **Website** tab. Code changes are only needed for:
+
+- **A new bundled photo or icon choice**: import it in `src/data/site.js` (`ASSETS` or `ICON_COMPONENTS`) and add its name to `ASSET_KEYS` or `ICONS` in `src/data/schema.js`.
+- **A new editable field or section**: add it to `SECTIONS` in `src/data/schema.js`, give it a default in `src/data/content.js` and map it for the pages in `resolve()` in `src/data/site.js`.
+- **Changing the built-in content**: edit `src/data/content.js`. Sections already saved in the portal keep their saved values.

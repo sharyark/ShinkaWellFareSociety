@@ -1,7 +1,8 @@
 import { FaAmbulance, FaHandsHelping, FaSeedling, FaUsers } from 'react-icons/fa';
 import { PageHero, DonateBanner } from '../components/ui';
 import usePageMeta from '../hooks/usePageMeta';
-import { SERVICES, SITE, galleryImages } from '../data/site';
+import { SITE, galleryImages } from '../data/site';
+import useContent from '../hooks/useContent';
 
 const timeline = [
   { icon: FaAmbulance, title: `${SITE.founded}: a tragedy`, text: 'A young villager, Fareed Prince, was severely injured in an accident. With no ambulance in the area, his medical care was dangerously delayed. The incident deeply affected his brother Saeed Khan and their close associates, who resolved to act.' },
@@ -11,6 +12,7 @@ const timeline = [
 ];
 
 export default function History() {
+  const { SERVICES } = useContent();
   usePageMeta('Our History', 'How an avoidable tragedy in 2019 led villagers to found Shinka Welfare Society and its first ambulance.');
 
   return (

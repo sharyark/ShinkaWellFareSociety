@@ -1,8 +1,10 @@
 import { PageHero, SectionHeading, DonateBanner } from '../components/ui';
 import usePageMeta from '../hooks/usePageMeta';
-import { TEAM, galleryImages } from '../data/site';
+import { galleryImages } from '../data/site';
+import useContent from '../hooks/useContent';
 
 export default function Team() {
+  const { TEAM } = useContent();
   usePageMeta('Our Team', 'Meet the volunteers who lead Shinka Welfare Society.');
 
   return (
@@ -18,7 +20,7 @@ export default function Team() {
         <SectionHeading eyebrow="Leadership" title="Meet our team" />
         <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-5">
           {TEAM.map((m) => (
-            <li key={m.name} className="card group overflow-hidden text-center transition hover:-translate-y-1.5 hover:shadow-xl">
+            <li key={m.name + m.title} className="card group overflow-hidden text-center transition hover:-translate-y-1.5 hover:shadow-xl">
               <div className="aspect-[4/5] overflow-hidden bg-brand-100">
                 <img src={m.img} alt={`Portrait of ${m.name}`} loading="lazy" className="h-full w-full object-cover object-top transition duration-500 group-hover:scale-105" />
               </div>

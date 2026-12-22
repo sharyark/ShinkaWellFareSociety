@@ -9,9 +9,11 @@ import {
   FiNavigation,
   FiSettings,
   FiRefreshCw,
+  FiGlobe,
 } from 'react-icons/fi';
-import { SERVICES } from '../data/site';
+import useContent from '../hooks/useContent';
 import FieldMap from './FieldMap';
+import Website from './Website';
 import { Dialog, ErrorText, WorkItem } from './common';
 import { openTask, time, values } from './api';
 
@@ -19,6 +21,7 @@ const tabs = [
   ['Field map', FiMap],
   ['Tasks', FiClipboard],
   ['Staff', FiUsers],
+  ['Website', FiGlobe],
 ];
 const labels = {
   create: 'Add staff',
@@ -32,6 +35,7 @@ const labels = {
 };
 
 function Manage({ dialog, show, run, busy, error, employees }) {
+  const { SERVICES } = useContent();
   const { mode, p, task } = dialog;
   async function submit(e) {
     const result = await run(mode, { employee: p?.id, task: task?.id, ...values(e) });
@@ -186,7 +190,7 @@ export default function Admin({ data, run, error, clearError, refresh, busy, onl
   }, []);
   // Use the server clock plus elapsed local time, including time spent asleep.
   const elapsed = Math.max(0, tick - data.started);
-  const fresh = online && elapsed < 25000;
+  const fresh = online && elapsed < 35000;
   const now = Date.parse(data.now) + elapsed;
   const live = (p) => fresh && p.started && p.lat != null && now - Date.parse(p.received) < 90000;
   // Preserve the layer array between polls until a marker expires.
@@ -229,7 +233,7 @@ export default function Admin({ data, run, error, clearError, refresh, busy, onl
           </button>
         </div>
       </div>
-      {!dialog && <ErrorText message={error} />}
+      {!dialog && tab !== 'Website' && <ErrorText message={error} />}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {stats.map(([title, value, Icon]) => (
           <div className="s-card flex items-center gap-3 p-3 sm:gap-4 sm:p-5" key={title}>
@@ -257,6 +261,7 @@ export default function Admin({ data, run, error, clearError, refresh, busy, onl
           {fresh ? 'Updated ' + time(data.now) : 'Waiting for updates'}
         </button>
       </div>
+      {tab === 'Website' && <Website {...{ run, busy, error, clearError, online }} />}
       {tab === 'Field map' && <FieldMap pins={pins} people={employees} tasks={tasks} online={fresh} />}
       {tab === 'Staff' && (
         <section>

@@ -15,7 +15,6 @@ import Contact from './pages/Contact';
 import Donate from './pages/Donate';
 import JoinUs from './pages/JoinUs';
 import NotFound from './pages/NotFound';
-import { SERVICES } from './data/site';
 
 const StaffPortal = lazy(() => import('./staff/Portal'));
 
@@ -35,9 +34,6 @@ export default function App() {
           <Route path="/history" element={<History />} />
           <Route path="/team" element={<Team />} />
           <Route path="/service" element={<Services />} />
-          {SERVICES.map((s) => (
-            <Route key={s.slug} path={`/${s.slug}`} element={<ServicePage slug={s.slug} />} />
-          ))}
           <Route path="/financial" element={<Financial />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/donate" element={<Donate />} />
@@ -46,6 +42,8 @@ export default function App() {
           <Route path="/home" element={<Navigate to="/" replace />} />
           <Route path="/abulance" element={<Navigate to="/ambulance" replace />} />
           <Route path="/ourprogram" element={<Navigate to="/service" replace />} />
+          {/* services are editable content, so their pages resolve by address at run time */}
+          <Route path="/:slug" element={<ServicePage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
