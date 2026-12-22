@@ -1,8 +1,21 @@
+/* eslint-env node */
 import pg from 'pg';
 
-export function postgres(url) {
+const LOCAL = new Set(['localhost', '127.0.0.1', '[::1]']);
+const SSL_PARAMS = ['ssl', 'sslmode', 'sslrootcert', 'sslcert', 'sslkey', 'uselibpqcompat'];
+
+// Remote databases are always reached over verified TLS, whatever the link says.
+// Providers with their own certificate authority (Supabase) need its certificate in `ca`.
+export function poolConfig(url, ca) {
+  const parsed = new URL(url);
+  if (LOCAL.has(parsed.hostname)) return { connectionString: url };
+  for (const key of SSL_PARAMS) parsed.searchParams.delete(key);
+  return { connectionString: parsed.toString(), ssl: ca ? { ca, rejectUnauthorized: true } : { rejectUnauthorized: true } };
+}
+
+export function postgres(url, ca = process.env.DATABASE_CA) {
   if (!url) throw new Error('Set DATABASE_URL and run staff:init.');
-  const pool = new pg.Pool({ connectionString: url, max: 4, connectionTimeoutMillis: 8000 });
+  const pool = new pg.Pool({ ...poolConfig(url, ca), max: 4, connectionTimeoutMillis: 8000 });
   pool.on('error', () => console.error('Staff database connection closed.'));
   return {
     exec: (sql) => pool.query(sql),
