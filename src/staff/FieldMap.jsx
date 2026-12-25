@@ -47,20 +47,41 @@ function MapView({ pins, selected, select }) {
       fitted.current = false;
     };
   }, []);
+  // Members of the group whose pins are fanned out, e.g. 'id1,id2'. Pins sit on their real
+  // spots until a stacked group is hovered (or tapped on a phone), then fan out around it.
+  const expanded = useRef(null);
   useEffect(() => {
     const view = map.current;
-    const group = markers.current;
-    // Staff standing close together would hide each other, so markers that overlap on screen
-    // fan out around their shared spot. A line and dot keep each person's real position.
+    const layer = markers.current;
+    let area = null; // centre and reach of the open group, in layer pixels
+    const open = (key) => {
+      if (expanded.current === key) return;
+      expanded.current = key;
+      draw();
+    };
     const draw = () => {
-      group.clearLayers();
+      layer.clearLayers();
+      area = null;
       const real = pins.map((p) => view.latLngToLayerPoint([p.lat, p.lng]));
       const shown = spread(real, GAP);
+      const members = new Map();
+      shown.forEach((s, i) => members.set(s.group, [...(members.get(s.group) || []), pins[i].id]));
+      const keyOf = (i) => {
+        const ids = members.get(shown[i].group);
+        return ids.length > 1 ? [...ids].sort().join(',') : null;
+      };
+      // Zooming can split or merge groups; forget an open group that no longer exists.
+      if (!pins.some((_, i) => keyOf(i) === expanded.current)) expanded.current = null;
       pins.forEach((p, i) => {
+        const key = keyOf(i);
+        const fanned = key !== null && key === expanded.current;
         const at = [p.lat, p.lng];
-        const moved = Math.hypot(shown[i].x - real[i].x, shown[i].y - real[i].y) > 1;
-        const pos = moved ? view.layerPointToLatLng(L.point(shown[i].x, shown[i].y)) : at;
+        const pos = fanned ? view.layerPointToLatLng(L.point(shown[i].x, shown[i].y)) : at;
         const active = selected?.id === p.id;
+        if (fanned) {
+          const reach = Math.hypot(shown[i].x - shown[i].cx, shown[i].y - shown[i].cy) + GAP * 1.5;
+          area = { x: shown[i].cx, y: shown[i].cy, reach: Math.max(area?.reach || 0, reach) };
+        }
         if (active)
           L.circle(at, {
             radius: p.accuracy,
@@ -68,9 +89,9 @@ function MapView({ pins, selected, select }) {
             weight: 1,
             interactive: false,
             fillOpacity: 0.15,
-          }).addTo(group);
-        if (moved) {
-          L.polyline([at, pos], { color: '#065f46', weight: 2, opacity: 0.7, interactive: false }).addTo(group);
+          }).addTo(layer);
+        if (fanned) {
+          L.polyline([at, pos], { color: '#065f46', weight: 2, opacity: 0.7, interactive: false }).addTo(layer);
           L.circleMarker(at, {
             radius: 4,
             color: '#fff',
@@ -78,7 +99,7 @@ function MapView({ pins, selected, select }) {
             fillColor: '#065f46',
             fillOpacity: 1,
             interactive: false,
-          }).addTo(group);
+          }).addTo(layer);
         }
         const node = document.createElement('span');
         node.className = 's-marker' + (active ? ' selected' : '');
@@ -87,19 +108,37 @@ function MapView({ pins, selected, select }) {
         label.textContent = p.name;
         L.marker(pos, {
           title: p.name,
-          zIndexOffset: active ? 1000 : 0,
+          zIndexOffset: active || fanned ? 1000 : 0,
           icon: L.divIcon({ className: '', html: node, iconSize: [36, 36], iconAnchor: [18, 18] }),
         })
-          .on('click', () => select(p.id))
-          .bindTooltip(label, { permanent: true, className: 's-label', ...labelSide(shown[i]) })
-          .addTo(group);
+          .on('mouseover', () => key && open(key))
+          // On a phone the first tap opens a stacked group; a tap on a fanned pin selects it.
+          .on('click', () => (key && !fanned ? open(key) : select(p.id)))
+          .bindTooltip(
+            label,
+            fanned
+              ? { permanent: true, className: 's-label', ...labelSide(shown[i]) }
+              : { permanent: active, direction: 'top', offset: [0, -20] },
+          )
+          .addTo(layer);
       });
     };
+    // A fanned group closes when the pointer moves well away, leaves the map, or the map is tapped.
+    const away = (e) => {
+      if (area && Math.hypot(e.layerPoint.x - area.x, e.layerPoint.y - area.y) > area.reach) open(null);
+    };
+    const close = () => area && open(null);
     if (!fitted.current) fit(view, pins);
     fitted.current = pins.length > 0;
     draw();
     view.on('zoomend', draw);
-    return () => view.off('zoomend', draw);
+    view.on('mousemove', away);
+    view.on('mouseout click', close);
+    return () => {
+      view.off('zoomend', draw);
+      view.off('mousemove', away);
+      view.off('mouseout click', close);
+    };
   }, [pins, selected, select]);
   const { lat, lng, id } = selected || {};
   useEffect(() => {

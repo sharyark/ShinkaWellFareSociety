@@ -12,7 +12,7 @@ const minDistance = (pts) => {
 
 test('markers far apart stay where they are', () => {
   const pts = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 0, y: 100 }];
-  assert.deepEqual(spread(pts, GAP), pts.map((p) => ({ ...p, cx: p.x, cy: p.y })));
+  assert.deepEqual(spread(pts, GAP), pts.map((p, i) => ({ ...p, cx: p.x, cy: p.y, group: i })));
 });
 
 test('markers on the same spot fan out without overlapping', () => {
@@ -31,6 +31,8 @@ test('a chain of close markers is one group and keeps its left-right order', () 
   const out = spread(pts, GAP);
   assert.ok(minDistance(out.slice(0, 3)) >= GAP - 1e-9);
   assert.ok(out[0].x < out[2].x, 'west stays west of east');
-  assert.deepEqual(out[3], { x: 500, y: 500, cx: 500, cy: 500 });
+  assert.deepEqual(out[3], { x: 500, y: 500, cx: 500, cy: 500, group: 3 });
   assert.deepEqual([out[0].cx, out[0].cy], [30, 0]);
+  assert.equal(new Set(out.slice(0, 3).map((p) => p.group)).size, 1);
+  assert.notEqual(out[0].group, out[3].group);
 });

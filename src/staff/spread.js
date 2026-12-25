@@ -1,8 +1,9 @@
 // Positions for map markers so none overlap on screen. Points closer than `gap` pixels
 // (directly or through a chain of neighbours) form a group, and a group's markers sit
 // evenly on a circle around the group's centre, in the same order as their real
-// directions from it. Returns one { x, y, cx, cy } per input point, in input order, where
-// (cx, cy) is the centre of the point's group (the point itself when it stands alone).
+// directions from it. Returns one { x, y, cx, cy, group } per input point, in input order:
+// (cx, cy) is the centre of the point's group (the point itself when it stands alone) and
+// `group` is the same number for every point in one group.
 export function spread(points, gap) {
   const parent = points.map((_, i) => i);
   const root = (i) => (parent[i] === i ? i : (parent[i] = root(parent[i])));
@@ -17,7 +18,7 @@ export function spread(points, gap) {
     groups.get(r).push(i);
   });
 
-  const out = points.map((p) => ({ x: p.x, y: p.y, cx: p.x, cy: p.y }));
+  const out = points.map((p, i) => ({ x: p.x, y: p.y, cx: p.x, cy: p.y, group: root(i) }));
   for (const members of groups.values()) {
     if (members.length < 2) continue;
     const cx = members.reduce((s, i) => s + points[i].x, 0) / members.length;
@@ -34,7 +35,7 @@ export function spread(points, gap) {
     const start = angle(ordered[0]);
     ordered.forEach((i, k) => {
       const a = start + (2 * Math.PI * k) / members.length;
-      out[i] = { x: cx + radius * Math.cos(a), y: cy + radius * Math.sin(a), cx, cy };
+      out[i] = { x: cx + radius * Math.cos(a), y: cy + radius * Math.sin(a), cx, cy, group: out[i].group };
     });
   }
   return out;
