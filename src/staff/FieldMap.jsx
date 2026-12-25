@@ -3,6 +3,19 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { FiMaximize, FiNavigation, FiMapPin, FiX, FiSearch } from 'react-icons/fi';
 import { time } from './api';
+import { spread } from './spread';
+
+// Marker width plus its ring, in screen pixels.
+const GAP = 46;
+
+// Name labels point away from the group's centre so they never cover a neighbouring marker.
+function labelSide({ x, y, cx, cy }) {
+  const dx = x - cx;
+  const dy = y - cy;
+  if (Math.hypot(dx, dy) < 1) return { direction: 'top', offset: [0, -20] };
+  if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? { direction: 'right', offset: [20, 0] } : { direction: 'left', offset: [-20, 0] };
+  return dy > 0 ? { direction: 'bottom', offset: [0, 20] } : { direction: 'top', offset: [0, -20] };
+}
 
 function fit(map, pins) {
   if (pins.length)
@@ -35,35 +48,58 @@ function MapView({ pins, selected, select }) {
     };
   }, []);
   useEffect(() => {
+    const view = map.current;
     const group = markers.current;
-    group.clearLayers();
-    for (const p of pins) {
-      const at = [p.lat, p.lng];
-      const active = selected?.id === p.id;
-      if (active)
-        L.circle(at, {
-          radius: p.accuracy,
-          color: '#047857',
-          weight: 1,
-          interactive: false,
-          fillOpacity: 0.15,
-        }).addTo(group);
-      const node = document.createElement('span');
-      node.className = 's-marker' + (active ? ' selected' : '');
-      node.textContent = p.name.trim().slice(0, 1).toUpperCase();
-      const label = document.createElement('span');
-      label.textContent = p.name;
-      L.marker(at, {
-        title: p.name,
-        zIndexOffset: active ? 1000 : 0,
-        icon: L.divIcon({ className: '', html: node, iconSize: [36, 36], iconAnchor: [18, 18] }),
-      })
-        .on('click', () => select(p.id))
-        .bindTooltip(label, { permanent: active, direction: 'top', offset: [0, -20] })
-        .addTo(group);
-    }
-    if (!fitted.current) fit(map.current, pins);
+    // Staff standing close together would hide each other, so markers that overlap on screen
+    // fan out around their shared spot. A line and dot keep each person's real position.
+    const draw = () => {
+      group.clearLayers();
+      const real = pins.map((p) => view.latLngToLayerPoint([p.lat, p.lng]));
+      const shown = spread(real, GAP);
+      pins.forEach((p, i) => {
+        const at = [p.lat, p.lng];
+        const moved = Math.hypot(shown[i].x - real[i].x, shown[i].y - real[i].y) > 1;
+        const pos = moved ? view.layerPointToLatLng(L.point(shown[i].x, shown[i].y)) : at;
+        const active = selected?.id === p.id;
+        if (active)
+          L.circle(at, {
+            radius: p.accuracy,
+            color: '#047857',
+            weight: 1,
+            interactive: false,
+            fillOpacity: 0.15,
+          }).addTo(group);
+        if (moved) {
+          L.polyline([at, pos], { color: '#065f46', weight: 2, opacity: 0.7, interactive: false }).addTo(group);
+          L.circleMarker(at, {
+            radius: 4,
+            color: '#fff',
+            weight: 2,
+            fillColor: '#065f46',
+            fillOpacity: 1,
+            interactive: false,
+          }).addTo(group);
+        }
+        const node = document.createElement('span');
+        node.className = 's-marker' + (active ? ' selected' : '');
+        node.textContent = p.name.trim().slice(0, 1).toUpperCase();
+        const label = document.createElement('span');
+        label.textContent = p.name;
+        L.marker(pos, {
+          title: p.name,
+          zIndexOffset: active ? 1000 : 0,
+          icon: L.divIcon({ className: '', html: node, iconSize: [36, 36], iconAnchor: [18, 18] }),
+        })
+          .on('click', () => select(p.id))
+          .bindTooltip(label, { permanent: true, className: 's-label', ...labelSide(shown[i]) })
+          .addTo(group);
+      });
+    };
+    if (!fitted.current) fit(view, pins);
     fitted.current = pins.length > 0;
+    draw();
+    view.on('zoomend', draw);
+    return () => view.off('zoomend', draw);
   }, [pins, selected, select]);
   const { lat, lng, id } = selected || {};
   useEffect(() => {
