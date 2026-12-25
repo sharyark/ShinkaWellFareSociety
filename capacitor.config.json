@@ -1,0 +1,13 @@
+{
+  "appId": "com.shinkawelfaresociety.staff",
+  "appName": "Shinka Staff",
+  "webDir": "android-shell",
+  "server": {
+    "url": "https://www.shinkawelfaresociety.com/staff",
+    "errorPath": "offline.html",
+    "allowNavigation": ["www.shinkawelfaresociety.com", "shinkawelfaresociety.com"]
+  },
+  "android": {
+    "useLegacyBridge": true
+  }
+}

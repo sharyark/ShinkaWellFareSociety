@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Shinka Staff</string>
+    <string name="title_activity_main">Shinka Staff</string>
+    <string name="package_name">com.shinkawelfaresociety.staff</string>
+    <string name="custom_url_scheme">com.shinkawelfaresociety.staff</string>
+    <string name="capacitor_background_geolocation_notification_channel_name">Location sharing</string>
+    <string name="capacitor_background_geolocation_notification_icon">drawable/ic_stat_location</string>
+    <string name="capacitor_background_geolocation_notification_color">#065F46</string>
+</resources>

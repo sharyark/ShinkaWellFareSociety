@@ -1,3 +1,5 @@
 .staff-data/
 .env*
 tests/
+android/
+android-shell/

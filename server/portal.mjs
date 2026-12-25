@@ -250,6 +250,41 @@ async function manage(tx, body) {
   return {};
 }
 
+function reading({ lat, lng, accuracy }) {
+  check(
+    [lat, lng, accuracy].every(Number.isFinite) &&
+      Math.abs(lat) <= 90 &&
+      Math.abs(lng) <= 180 &&
+      accuracy >= 0 &&
+      accuracy <= 100000,
+    'Invalid GPS reading.',
+  );
+  return [lat, lng, accuracy];
+}
+
+// Location from the Android app in the background, sent by native HTTP without the session
+// cookie. The random lease from 'share' is the credential. It only moves that employee's pin,
+// and only while the lease is fresh, duty is open and the account is signed in and enabled.
+async function beacon(db, body) {
+  const point = reading(body);
+  const lease = id(body.lease);
+  const result = await db.transaction((tx) =>
+    first(
+      tx,
+      `UPDATE sw_locations l SET lat=$1,lng=$2,accuracy=$3,received=clock_timestamp()
+      WHERE lease=$4 AND received>clock_timestamp()-interval '90 seconds'
+      AND EXISTS(SELECT 1 FROM sw_duties d WHERE d.employee=l.employee AND d.ended IS NULL
+        AND d.started>now()-interval '12 hours')
+      AND EXISTS(SELECT 1 FROM sw_users u WHERE u.id=l.employee AND u.enabled AND u.expires>now()
+        AND u.session_hash IS NOT NULL)
+      RETURNING received`,
+      [...point, lease],
+    ),
+  );
+  check(result, 'Sharing expired or stopped. Start sharing again.', 409);
+  return result;
+}
+
 async function employeeWork(tx, uid, body) {
   const { action } = body;
   if (action === 'clockIn') {
@@ -282,15 +317,7 @@ async function employeeWork(tx, uid, body) {
     return { lease };
   }
   if (action === 'point') {
-    const { lat, lng, accuracy } = body;
-    check(
-      [lat, lng, accuracy].every(Number.isFinite) &&
-        Math.abs(lat) <= 90 &&
-        Math.abs(lng) <= 180 &&
-        accuracy >= 0 &&
-        accuracy <= 100000,
-      'Invalid GPS reading.',
-    );
+    const [lat, lng, accuracy] = reading(body);
     const result = await first(
       tx,
       `UPDATE sw_locations SET lat=$1,lng=$2,accuracy=$3,received=clock_timestamp()
@@ -329,6 +356,7 @@ export async function portal(db, token, body, ip) {
       return issueSession(tx, u);
     });
   }
+  if (action === 'beacon') return { data: await beacon(db, body) };
   if (action === 'dashboard' && !token) return { data: { user: null } };
   check(token, 'Sign in again.', 401);
   if (action === 'password') await throttle(db, 'pass:' + token, 10);

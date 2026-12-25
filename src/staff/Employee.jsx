@@ -62,8 +62,9 @@ export default function Employee({ data, refresh, run, busy, error, online }) {
             </span>
           </div>
           <p className="mt-3 text-sm leading-relaxed">
-            Optional. Only the admin sees your latest GPS position and accuracy. Hiding or closing the app
-            stops updates. A pin expires after 90 seconds without an update.
+            {gps.background
+              ? 'Optional. Only the admin sees your latest GPS position and accuracy. Sharing continues with the screen off until you tap Stop sharing or end duty. A notification shows while it is on.'
+              : 'Optional. Only the admin sees your latest GPS position and accuracy. Hiding or closing the app stops updates. A pin expires after 90 seconds without an update.'}
           </p>
           <p lang="ur" dir="rtl" className="mt-2 text-sm text-brand-800">
             لوکیشن شیئر کرنا اختیاری ہے۔ صرف ایڈمن آپ کی موجودہ جگہ دیکھ سکتا ہے۔

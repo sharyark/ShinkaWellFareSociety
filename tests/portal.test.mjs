@@ -74,6 +74,24 @@ test('staff lifecycle, private assignments, foreground location leases and revoc
     assert.equal((await person()).lat, null);
   });
 
+  await t.test('app beacons need a live lease, open duty and a signed-in account', async () => {
+    const beacon = (lease, extra = {}) =>
+      portal(db, null, { action: 'beacon', lease, ...gps, ...extra }, 'test');
+    const lease = await share();
+    await beacon(lease, { lat: 33.96 });
+    assert.equal((await person()).lat, 33.96);
+    await assert.rejects(beacon(randomUUID()), { status: 409 });
+    await assert.rejects(beacon(lease, { lat: 'x' }), { status: 400 });
+    await assert.rejects(beacon('not-a-lease'), { status: 400 });
+    await call(alice, 'stop', { lease });
+    await assert.rejects(beacon(lease), { status: 409 });
+    const again = await share();
+    await beacon(again);
+    await call(alice, 'clockOut');
+    await assert.rejects(beacon(again), { status: 409 });
+    await call(alice, 'clockIn');
+  });
+
   await t.test('expiry, duty end and account suspension remove the pin', async () => {
     const stale = await share();
     await point(stale);
@@ -118,4 +136,22 @@ test('private HTTP responses are not cacheable and cross-origin requests are rej
   await handle(req, res, () => assert.fail('unexpected database access'));
   assert.equal(res.statusCode, 403);
   assert.match(res.headers['Cache-Control'], /no-store/);
+});
+
+test('only lease beacons are accepted without a same-site origin', async () => {
+  const headers = { host: 'portal.test', 'content-type': 'application/json' };
+  const res = () => ({ headers: {}, setHeader(k, v) { this.headers[k] = v; }, end(b) { this.body = b; } });
+  const login = res();
+  await handle({ method: 'POST', headers, body: { action: 'login', login: 'x' } }, login, () =>
+    assert.fail('unexpected database access'),
+  );
+  assert.equal(login.statusCode, 403);
+  let reached = false;
+  const beacon = res();
+  await handle({ method: 'POST', headers, socket: {}, body: { action: 'beacon', lease: 'bad' } }, beacon, () => {
+    reached = true;
+    return {};
+  });
+  assert.ok(reached);
+  assert.equal(beacon.statusCode, 400);
 });

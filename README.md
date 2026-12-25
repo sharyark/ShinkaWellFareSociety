@@ -45,6 +45,27 @@ Development and preview use a local PGlite database in `~/.local/share/shinka-po
 - Duty can continue without GPS. Duty ends after 12 hours at most. Sessions last up to 16 hours with one signed-in device per account. Sign-out stops GPS but leaves duty open. Use **End duty** at the end of a shift.
 - Duty records and tasks persist. Closed tasks appear for 30 days. Keep personal and patient details out of tasks. Explain location visibility and retention to staff and agree on a retention policy before rollout.
 
+## Android app (background location)
+
+A browser or installed PWA cannot read GPS while the screen is off. The **Shinka Staff** Android app (`android/`, built with Capacitor) opens `https://www.shinkawelfaresociety.com/staff` in a native shell and adds background location: after **Share my location**, readings continue with the screen off until the employee taps **Stop sharing**, ends duty or signs out. Android shows a "Shinka Staff is sharing your location" notification the whole time.
+
+- The app loads the live site, so website and portal changes reach it without a new APK. A new APK is only needed for native changes (plugins, permissions, icons).
+- In the app, readings are sent about every 30 seconds through native HTTP as a `beacon` action authenticated by the sharing lease alone, because Android throttles web view requests in the background. The server accepts a beacon only while the lease is fresh, duty is open and the account is signed in and enabled.
+- Some phone brands stop background apps to save battery. If sharing stops with the screen off, set Shinka Staff's battery usage to **Unrestricted** in the phone's app settings.
+
+### Build the APK
+
+The build needs JDK 21 and Android SDK platform 37 with build-tools 37.0.0. The setup used here keeps them in `~/.local/share/shinka-android` (`jdk`, `sdk`, `gradle`):
+
+```sh
+npx cap sync android
+cd android
+export JAVA_HOME=~/.local/share/shinka-android/jdk ANDROID_HOME=~/.local/share/shinka-android/sdk GRADLE_USER_HOME=~/.local/share/shinka-android/gradle
+./gradlew assembleRelease   # app/build/outputs/apk/release/app-release.apk
+```
+
+The release key is `~/.local/share/shinka-android/keystore/` (`shinka-staff.jks` and `keystore.properties`), outside the repository. **Back it up somewhere safe.** Android only installs an update over an existing app when it is signed with the same key. Without the key, every phone has to uninstall and reinstall. Raise `versionCode` in `android/app/build.gradle` for each new APK.
+
 ## Website content
 
 The admin edits public website content under **Website** in the staff portal: contact details, monthly accounts, donation accounts, home page numbers, team, slideshow, gallery and services. No code change or redeploy is needed.

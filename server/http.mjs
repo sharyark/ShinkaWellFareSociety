@@ -34,12 +34,15 @@ export async function handle(req, res, getDB, local = false) {
   try {
     if (req.method !== 'POST') throw new PortalError(405, 'POST required.');
     if (
-      headers.origin !== (local ? 'http://' : 'https://') + headers.host ||
       (local && !/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(headers.host)) ||
       headers['content-type']?.split(';')[0] !== 'application/json'
     )
       throw new PortalError(403, 'Use the staff portal on the same site.');
     const body = await readBody(req);
+    // Cookie-based actions must come from this site. Beacons carry their own lease instead of
+    // the cookie, so the Android app's native HTTP (which sends no Origin) can deliver them.
+    if (body.action !== 'beacon' && headers.origin !== (local ? 'http://' : 'https://') + headers.host)
+      throw new PortalError(403, 'Use the staff portal on the same site.');
     const name = local ? 'sws' : '__Host-sws';
     const token = headers.cookie
       ?.split(/;\s*/)

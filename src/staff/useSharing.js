@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { request } from './api';
+import { isApp, watchInBackground } from './native';
 
 // Each run gets a server lease. Late callbacks from an ended run cannot publish.
+// In a browser sharing stops when the page is hidden. In the Android app it continues in the
+// background, with a notification, until the employee stops it or duty ends.
 export default function useSharing(person, refresh, online) {
   const uid = person.id;
   const current = useRef(null);
@@ -11,6 +14,7 @@ export default function useSharing(person, refresh, online) {
       const run = current.current;
       current.current = null;
       clearTimeout(run?.timer);
+      run?.unwatch?.();
       setState({ message });
       const lease = run?.lease || remoteLease;
       if (lease) {
@@ -36,9 +40,12 @@ export default function useSharing(person, refresh, online) {
     const visibility = () => {
       if (document.hidden) pause();
     };
-    document.addEventListener('visibilitychange', visibility);
+    // Leaving or reloading the page always stops, so no background watcher outlives it.
     window.addEventListener('pagehide', pause);
-    window.addEventListener('offline', pause);
+    if (!isApp) {
+      document.addEventListener('visibilitychange', visibility);
+      window.addEventListener('offline', pause);
+    }
     return () => {
       pause();
       document.removeEventListener('visibilitychange', visibility);
@@ -47,18 +54,19 @@ export default function useSharing(person, refresh, online) {
     };
   }, [stop]);
   useEffect(() => {
-    if (current.current && (!person.started || !online)) stop('Sharing stopped.');
+    // The app rides out short network drops; a browser has no way to catch up.
+    if (current.current && (!person.started || (!online && !isApp))) stop('Sharing stopped.');
   }, [person.started, online, stop]);
 
   async function start() {
     if (current.current || document.hidden || !online) return;
-    if (!window.isSecureContext || !navigator.geolocation) {
+    if (!isApp && (!window.isSecureContext || !navigator.geolocation)) {
       setState({ message: 'GPS needs a supported browser and a secure HTTPS connection.' });
       return;
     }
     const run = {};
     current.current = run;
-    const active = () => current.current === run && !document.hidden;
+    const active = () => current.current === run && (isApp || !document.hidden);
     setState({ active: true });
     async function locate() {
       if (!active()) return;
@@ -95,10 +103,16 @@ export default function useSharing(person, refresh, online) {
         return;
       }
       run.lease = lease;
-      locate();
+      if (!isApp) return locate();
+      const unwatch = await watchInBackground(lease, {
+        onSent: (result, accuracy) => active() && setState({ active: true, received: result.received, accuracy }),
+        onEnd: (message) => active() && stop(message),
+      });
+      if (active()) run.unwatch = unwatch;
+      else unwatch();
     } catch (e) {
       if (active()) stop(e.message);
     }
   }
-  return { ...state, start, stop };
+  return { ...state, start, stop, background: isApp };
 }
